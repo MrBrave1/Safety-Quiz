@@ -195,15 +195,161 @@ async function issue(pct){
   const c=draw(p);app.innerHTML=`<h2>Your certificate</h2><div id="cw"></div><div class="row"><button id="dl">Download PNG</button><button class="alt" onclick="print()">Print / Save as PDF (A4)</button><button class="alt" onclick="home()">Back to topics</button></div><p class="note">${reg}</p><p class="note">Verification link: <a href="${vurl(p)}">${esc(i)}</a></p>`;
   $("#cw").appendChild(c);$("#dl").onclick=()=>{const a=document.createElement("a");a.download=i+".png";a.href=c.toDataURL("image/png");a.click()};
 }
-function draw(p){
-  const c=document.createElement("canvas");c.width=1123;c.height=794;const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,1123,794);
-  g.strokeStyle="#12324a";g.lineWidth=14;g.strokeRect(30,30,1063,734);g.strokeStyle="#e8590c";g.lineWidth=3;g.strokeRect(52,52,1019,690);g.textAlign="center";
+ function draw(p){
+  const c=document.createElement("canvas");
+  c.width=1123;c.height=794;
+  const g=c.getContext("2d");
+
+  // Background + subtle tint
+  g.fillStyle="#ffffff";
+  g.fillRect(0,0,1123,794);
+  g.fillStyle="#f8fafc";
+  g.fillRect(58,58,1007,678);
+
+  // Outer & inner borders
+  g.strokeStyle="#12324a";g.lineWidth=14;g.strokeRect(30,30,1063,734);
+  g.strokeStyle="#e8590c";g.lineWidth=3;g.strokeRect(52,52,1019,690);
+
+  // Corner L-brackets
+  const br=(x,y,dx,dy)=>{
+    g.strokeStyle="#12324a";g.lineWidth=4;
+    g.beginPath();g.moveTo(x,y+dy*28);g.lineTo(x,y);g.lineTo(x+dx*28,y);g.stroke();
+    g.fillStyle="#e8590c";g.beginPath();g.arc(x+dx*10,y+dy*10,3.5,0,Math.PI*2);g.fill();
+  };
+  br(64,64,1,1); br(1059,64,-1,1); br(64,730,1,-1); br(1059,730,-1,-1);
+
+  // Subtle background watermark shield (center)
+  g.save();
+  g.translate(561,405);
+  g.fillStyle="rgba(18,50,74,0.035)";
+  g.beginPath();
+  g.moveTo(0,-175);
+  g.lineTo(145,-120);
+  g.quadraticCurveTo(145,75,0,190);
+  g.quadraticCurveTo(-145,75,-145,-120);
+  g.closePath();
+  g.fill();
+  g.restore();
+
+  // Top Safety Shield + Checkmark Emblem
+  const drawShield=(cx,cy,s,fill,stroke,checkCol)=>{
+    g.save();g.translate(cx,cy);g.scale(s,s);
+    g.beginPath();
+    g.moveTo(0,-28);g.lineTo(24,-18);
+    g.quadraticCurveTo(24,14,0,28);
+    g.quadraticCurveTo(-24,14,-24,-18);
+    g.closePath();
+    g.fillStyle=fill;g.fill();
+    g.strokeStyle=stroke;g.lineWidth=3;g.stroke();
+    // Checkmark
+    g.beginPath();
+    g.moveTo(-10,0);g.lineTo(-3,8);g.lineTo(11,-8);
+    g.strokeStyle=checkCol;g.lineWidth=4.5;g.lineCap="round";g.lineJoin="round";g.stroke();
+    g.restore();
+  };
+  drawShield(561,95,1.05,"#12324a","#e8590c","#ffffff");
+
+  // Topic-specific icon badge (top-left inner corner)
+  const drawTopicIcon=(cx,cy,t)=>{
+    g.save();g.translate(cx,cy);
+    g.fillStyle="#fff7f1";g.strokeStyle="#e8590c";g.lineWidth=2.5;
+    g.beginPath();g.arc(0,0,34,0,Math.PI*2);g.fill();g.stroke();
+    g.fillStyle="#12324a";g.strokeStyle="#12324a";g.lineWidth=2.5;g.lineCap="round";g.lineJoin="round";
+    if(t==="i14"||t==="esg"){
+      // Leaf symbol (Environment / ESG)
+      g.beginPath();g.moveTo(-12,12);g.quadraticCurveTo(-14,-14,14,-14);g.quadraticCurveTo(14,14,-12,12);
+      g.fillStyle="#1f7a4d";g.fill();
+      g.beginPath();g.moveTo(-10,10);g.lineTo(10,-10);g.strokeStyle="#ffffff";g.stroke();
+    }else if(t==="epf"||t==="esic"||t==="pt"){
+      // Rupee symbol (Payroll / Statutory)
+      g.font="700 32px Arial";g.textAlign="center";g.textBaseline="middle";
+      g.fillStyle="#12324a";g.fillText("₹",0,2);
+    }else if(t==="bocw"||t==="car"){
+      // Building / structure symbol (Construction / CAR)
+      g.fillStyle="#12324a";
+      g.fillRect(-14,-12,14,26);g.fillRect(2,-4,12,18);
+      g.fillStyle="#fff7f1";
+      g.fillRect(-10,-7,4,4);g.fillRect(-10,1,4,4);g.fillRect(6,1,4,4);
+    }else if(t==="osh"||t==="clra"||t==="ismw"){
+      // Balance scale symbol (Labour Law / Compliance)
+      g.beginPath();g.moveTo(0,-14);g.lineTo(0,14);g.moveTo(-14,-6);g.lineTo(14,-6);
+      g.moveTo(-10,14);g.lineTo(10,14);g.stroke();
+      g.beginPath();g.moveTo(-14,-6);g.lineTo(-18,4);g.lineTo(-10,4);g.closePath();g.fill();
+      g.beginPath();g.moveTo(14,-6);g.lineTo(10,4);g.lineTo(18,4);g.closePath();g.fill();
+    }else{
+      // Safety Helmet symbol (OSHA / ISO 45001)
+      g.beginPath();g.arc(0,4,15,Math.PI,0);g.closePath();
+      g.fillStyle="#e8590c";g.fill();
+      g.fillStyle="#12324a";g.fillRect(-19,4,38,5);
+      g.fillRect(-3,-13,6,17);
+    }
+    g.restore();
+  };
+  drawTopicIcon(128,128,p.t);
+
+  // Decorative amber divider lines beside header
+  g.strokeStyle="#e8590c";g.lineWidth=2;
+  g.beginPath();g.moveTo(270,152);g.lineTo(400,152);g.moveTo(722,152);g.lineTo(852,152);g.stroke();
+
+  // Text helper
+  g.textAlign="center";g.textBaseline="alphabetic";
   const tx=(s,y,f,col)=>{g.font=f;g.fillStyle=col||"#14202b";g.fillText(s,561,y)};
-  tx(CFG.org.toUpperCase(),120,"700 22px Arial","#12324a");tx("Certificate of Achievement",200,"700 54px Georgia","#12324a");
-  tx("This is to certify that",262,"20px Arial","#51626e");tx(p.n,352,"italic 700 52px Georgia","#e8590c");
-  tx("has successfully passed the quiz",412,"20px Arial","#51626e");tx(TL[p.t]+" — Level "+p.l+" ("+LV[p.l]+")",474,"700 32px Arial");
-  tx("Score: "+p.s+"%     Date: "+p.d,534,"22px Arial");tx("Certificate ID: "+p.i,620,"700 22px Consolas,monospace","#12324a");
-  const u="Verify: "+vurl(p);for(let k=0;k<u.length;k+=125)tx(u.slice(k,k+125),660+k/125*16,"11px Arial","#51626e");
+
+  tx(CFG.org.toUpperCase(),158,"700 21px Arial","#12324a");
+  tx("Certificate of Achievement",228,"700 54px Georgia","#12324a");
+  tx("This is to certify that",284,"20px Arial","#51626e");
+  tx(p.n,368,"italic 700 52px Georgia","#e8590c");
+
+  // Underline + diamond ornament beneath recipient name
+  g.strokeStyle="#12324a";g.lineWidth=1.5;
+  g.beginPath();g.moveTo(290,388);g.lineTo(545,388);g.moveTo(577,388);g.lineTo(832,388);g.stroke();
+  g.fillStyle="#e8590c";
+  g.beginPath();g.moveTo(561,381);g.lineTo(568,388);g.lineTo(561,395);g.lineTo(554,388);g.closePath();g.fill();
+
+  tx("has successfully passed the quiz",428,"20px Arial","#51626e");
+  tx(TL[p.t]+" — Level "+p.l+" ("+LV[p.l]+")",482,"700 30px Arial","#12324a");
+
+  // Pill badges for Score & Date
+  const drawPill=(cx,cy,w,label,val)=>{
+    g.fillStyle="#ffffff";g.strokeStyle="#d6dde3";g.lineWidth=2;
+    g.beginPath();g.roundRect(cx-w/2,cy-22,w,44,22);g.fill();g.stroke();
+    g.font="700 18px Arial";g.fillStyle="#14202b";g.textAlign="center";
+    g.fillText(label+": "+val,cx,cy+6);
+  };
+  drawPill(435,544,210,"★ Score",p.s+"%");
+  drawPill(687,544,220,"Date",p.d);
+
+  // Verified Rosette Seal (bottom-right)
+  const drawSeal=(cx,cy)=>{
+    g.save();g.translate(cx,cy);
+    // Ribbon tails
+    g.fillStyle="#e8590c";
+    g.beginPath();g.moveTo(-18,22);g.lineTo(-28,74);g.lineTo(-10,62);g.lineTo(2,74);g.lineTo(-2,22);g.closePath();g.fill();
+    g.beginPath();g.moveTo(18,22);g.lineTo(28,74);g.lineTo(10,62);g.lineTo(-2,74);g.lineTo(2,22);g.closePath();g.fill();
+    // Starburst circle
+    g.fillStyle="#1f7a4d";g.beginPath();
+    for(let a=0;a<32;a++){
+      const r=a%2===0?48:41,ang=a*Math.PI/16;
+      const x=Math.cos(ang)*r,y=Math.sin(ang)*r;
+      a===0?g.moveTo(x,y):g.lineTo(x,y);
+    }
+    g.closePath();g.fill();
+    g.strokeStyle="#ffffff";g.lineWidth=2.5;
+    g.beginPath();g.arc(0,0,34,0,Math.PI*2);g.stroke();
+    // Checkmark + text
+    g.beginPath();g.moveTo(-10,-6);g.lineTo(-2,2);g.lineTo(12,-13);
+    g.strokeStyle="#ffffff";g.lineWidth=4;g.lineCap="round";g.lineJoin="round";g.stroke();
+    g.font="700 10px Arial";g.fillStyle="#ffffff";g.textAlign="center";
+    g.fillText("VERIFIED",0,18);
+    g.restore();
+  };
+  drawSeal(955,610);
+
+  // Certificate ID & verification URL
+  tx("Certificate ID: "+p.i,622,"700 21px Consolas,monospace","#12324a");
+  const u="Verify: "+vurl(p);
+  for(let k=0;k<u.length;k+=115)tx(u.slice(k,k+115),658+k/115*16,"11px Arial","#51626e");
+
   return c;
 }
 
