@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SafeQuest – HSE and Compliance Quiz with Verifiable Certificates</title>
+<meta name="description" content="Free quizzes on OSHA, ISO 14001, ISO 45001, BOCW, OSH Code 2020, CLRA, ISMW, EPF, ESIC, Professional Tax, CAR policy and ESG, with fresh numericals each attempt and verifiable certificates.">
+<style>
+:root{--ink:#14202b;--navy:#12324a;--amber:#e8590c;--bg:#f3f5f7;--line:#d6dde3;--ok:#1f7a4d;--bad:#b3261e;--muted:#51626e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",Roboto,Arial,sans-serif}
+header{background:var(--navy);color:#fff;border-bottom:5px solid var(--amber)}
+header div.in{max-width:960px;margin:0 auto;padding:18px 20px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+header h1{margin:0;font-size:1.5rem}
+header small{color:#c5d3dd}
+main{max-width:960px;margin:0 auto;padding:22px 20px 60px}
+h2{margin:0 0 10px;color:var(--navy)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:16px}
+.card h3{margin:0 0 8px}
+.lv{display:flex;gap:6px;flex-wrap:wrap}
+button{font:inherit;cursor:pointer;border:0;border-radius:6px;padding:9px 14px;background:var(--navy);color:#fff;font-weight:600}
+button:hover{background:var(--amber)}
+button:disabled{background:#c9d1d7;color:#6b7a86;cursor:not-allowed}
+button.alt{background:#fff;color:var(--navy);border:2px solid var(--navy)}
+button.alt:hover{background:var(--navy);color:#fff}
+.lv button{flex:1;padding:8px 6px;font-size:.85rem}
+.lv button.done{background:var(--ok)}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:8px 0 18px}
+.bar i{display:block;height:100%;background:var(--amber)}
+.opt{display:block;width:100%;text-align:left;margin:8px 0;background:#fff;color:var(--ink);border:2px solid var(--line);font-weight:500}
+.opt:hover:not(:disabled){border-color:var(--amber);background:#fff7f1;color:var(--ink)}
+.opt.right{border-color:var(--ok);background:#e8f5ee;color:var(--ink)}
+.opt.wrong{border-color:var(--bad);background:#fdecea;color:var(--ink)}
+.stats{display:flex;gap:18px;flex-wrap:wrap;color:var(--muted);font-size:.9rem}
+header .stats{color:#c5d3dd}
+input[type=text]{font:inherit;padding:10px;border:2px solid var(--line);border-radius:6px;width:100%;max-width:380px}
+.note{font-size:.85rem;color:var(--muted)}
+.big{font-size:2.6rem;font-weight:800;color:var(--navy)}
+canvas{max-width:100%;height:auto;border:1px solid var(--line);background:#fff}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+@page{size:A4 landscape;margin:0}
+@media print{body *{visibility:hidden}#cw,#cw *{visibility:visible}#cw{position:absolute;left:0;top:0;width:100%}#cw canvas{border:0;width:100%}}
+</style>
+</head>
+<body>
+<header><div class="in"><div><h1>SafeQuest</h1><small>HSE and statutory compliance quizzes</small></div><div class="stats" id="xp"></div></div></header>
+<main id="app"></main>
+
+<script>
+// ---------- Settings ----------
+// registry = your Google Apps Script web-app URL (see registry.gs). Leave "" to use self-check mode.
+const CFG={org:"AegisCore Safety Academy",pass:70,registry:""};
+const TL={osha:"OSHA (US)",i14:"ISO 14001",i45:"ISO 45001",bocw:"BOCW Act",osh:"OSH Code 2020",clra:"CLRA Act",ismw:"ISMW Act",epf:"EPF",esic:"ESIC",pt:"Professional Tax",car:"CAR Policy",esg:"ESG"};
+const LV=["","Basic","Intermediate","Advanced"];
+
+// ---------- Question bank: [topic, level, question, correct, wrong1, wrong2, wrong3] ----------
+// Add rows here to grow the bank. Each attempt reshuffles questions and options.
+const Q=[
+["osha",1,"What does OSHA stand for?","Occupational Safety and Health Administration","Occupational Safety and Hazard Authority","Operational Safety and Health Agency","Office of Safe Handling Activities"],
+["osha",1,"Which control is the MOST effective in the hierarchy of controls?","Elimination","PPE","Administrative controls","Warning signs"],
+["osha",2,"Which OSHA form is the log of work-related injuries and illnesses?","Form 300","Form 301","Form 10","Form 1"],
+["osha",3,"Within how many hours must an employer report a work-related fatality to US OSHA?","8 hours","24 hours","48 hours","7 days"],
+["i14",1,"ISO 14001 is a standard for which management system?","Environmental","Quality","Occupational health and safety","Information security"],
+["i14",1,"What does the PDCA cycle stand for?","Plan-Do-Check-Act","Prepare-Deliver-Control-Audit","Plan-Deliver-Check-Approve","Prevent-Detect-Correct-Act"],
+["i14",2,"An element of an organisation’s activities that can interact with the environment is an environmental…","aspect","audit","objective","incident"],
+["i14",3,"In the ISO 14001:2015 clause structure, which clause is ‘Operation’?","Clause 8","Clause 6","Clause 7","Clause 9"],
+["i45",1,"ISO 45001 is a standard for which management system?","Occupational health and safety","Environmental","Energy","Quality"],
+["i45",1,"ISO 45001 replaced which earlier specification?","OHSAS 18001","ISO 9001","ISO 14001","OHSAS 9000"],
+["i45",2,"Which ISO 45001 sub-clause covers consultation and participation of workers?","5.4","4.1","8.1","10.2"],
+["i45",3,"Which of these is NOT a level in the hierarchy of controls?","Disciplinary action","Elimination","Substitution","Engineering controls"],
+["bocw",1,"In which year was the BOCW (Regulation of Employment and Conditions of Service) Act enacted?","1996","1970","1948","2020"],
+["bocw",1,"The BOCW Act generally applies to establishments employing how many building workers?","10 or more","5 or more","20 or more","50 or more"],
+["bocw",2,"What cess rate is levied on the cost of construction under the BOCW Cess Act as notified?","1%","0.1%","5%","10%"],
+["bocw",3,"Who receives the cess proceeds for building workers’ welfare?","The State Building and Other Construction Workers’ Welfare Board","The EPFO","The ESIC Corporation","The Reserve Bank of India"],
+["osh",1,"The OSH Code 2020 subsumes how many earlier central labour laws?","13","4","29","44"],
+["osh",1,"What is the full name of the Code?","Occupational Safety, Health and Working Conditions Code, 2020","Occupational Safety and Hygiene Act, 2020","Occupational Standards and Health Code, 2020","Workplace Safety Regulation Code, 2020"],
+["osh",2,"Under the OSH Code, contract labour provisions apply to establishments with how many contract workers?","50 or more","20 or more","10 or more","5 or more"],
+["osh",3,"For inter-state migrant workers, the Code requires the employer to pay what once a year?","To-and-fro journey fare to the native place","A bonus of one month’s wages","A housing allowance","A medical insurance premium"],
+["clra",1,"In which year was the Contract Labour (Regulation and Abolition) Act enacted?","1970","1996","1979","2020"],
+["clra",1,"Who must hold a licence to employ contract labour under CLRA?","The contractor","The contract worker","The labour commissioner","The trade union"],
+["clra",2,"CLRA applies to establishments employing how many contract workers?","20 or more","10 or more","50 or more","5 or more"],
+["clra",3,"If the contractor fails to pay wages, who is liable to pay them under CLRA?","The principal employer","The state government","The licensing officer","No one"],
+["ismw",1,"In which year was the Inter-State Migrant Workmen Act enacted?","1979","1970","1996","2008"],
+["ismw",1,"An inter-state migrant workman is recruited by or through a contractor in one state for work in…","another state","the same state","another country","a central ministry"],
+["ismw",2,"The ISMW Act applies to establishments employing how many inter-state migrant workmen?","5 or more","20 or more","10 or more","50 or more"],
+["ismw",3,"The displacement allowance under ISMW is 50% of monthly wages or ₹75, whichever is…","higher","lower","the average","fixed at ₹75"],
+["epf",1,"What is the employee’s standard EPF contribution rate?","12%","8.33%","3.67%","10.5%"],
+["epf",1,"The statutory EPF wage ceiling for mandatory contribution is…","₹15,000 a month","₹21,000 a month","₹10,000 a month","₹25,000 a month"],
+["epf",2,"The employer’s 12% is split between EPS and EPF as…","8.33% EPS + 3.67% EPF","3.67% EPS + 8.33% EPF","6% EPS + 6% EPF","10% EPS + 2% EPF"],
+["epf",3,"The maximum monthly EPS contribution on the ₹15,000 wage ceiling is…","₹1,250","₹1,800","₹550","₹3,600"],
+["esic",1,"The ESIC wage threshold for coverage is…","₹21,000 a month","₹15,000 a month","₹25,000 a month","₹10,000 a month"],
+["esic",1,"What is the employee’s ESIC contribution rate?","0.75%","3.25%","1.75%","4%"],
+["esic",2,"What is the employer’s ESIC contribution rate?","3.25%","0.75%","4.75%","12%"],
+["esic",3,"ESIC generally applies to establishments with how many employees?","10 or more","20 or more","5 or more","50 or more"],
+["pt",1,"Who levies professional tax?","State governments","The central government","Municipal courts","EPFO"],
+["pt",1,"What is the constitutional maximum professional tax per person per year (Article 276)?","₹2,500","₹5,000","₹1,200","₹10,000"],
+["pt",2,"Who deducts professional tax from salary and deposits it?","The employer","The employee","The bank","EPFO"],
+["pt",3,"Professional tax slab rates are…","different in each state","the same in every state","fixed by EPFO","fixed by the RBI"],
+["car",1,"What does CAR stand for in construction insurance?","Contractor’s All Risks","Civil Accident Report","Construction Asset Register","Certified Annual Review"],
+["car",1,"A CAR policy mainly covers…","loss or damage to works during construction","provident fund dues","vehicle accidents only","delayed payments from the client"],
+["car",2,"Section II of a CAR policy typically covers…","third-party liability","cash in transit","marine cargo","life insurance"],
+["car",3,"The amount the insured bears on each claim before the insurer pays is the…","deductible (excess)","premium","sum insured","indemnity period"],
+["esg",1,"ESG stands for…","Environmental, Social and Governance","Energy, Safety and Growth","Ethics, Standards and Guidance","Environment, Society and Growth"],
+["esg",1,"Scope 1 emissions are…","direct emissions from owned sources","emissions from purchased electricity","emissions in the value chain","offsets bought"],
+["esg",2,"Scope 2 emissions come from…","purchased electricity, steam, heating or cooling","company vehicles","business travel","waste disposal by contractors"],
+["esg",3,"BRSR is a sustainability disclosure framework from…","SEBI","the RBI","EPFO","BIS"]
+];
+
+// ---------- Numerical generators: new random values every attempt ----------
+// Each returns [question, correctAnswer, [commonMistakes], format]
+const rnd=(a,b,s=1)=>a+s*Math.floor(Math.random()*((b-a)/s+1));
+const n=v=>v.toLocaleString("en-IN");
+const G={
+osha(){const i=rnd(1,8),h=rnd(2,10)*1e5;return[`A site logged ${i} OSHA-recordable cases in ${n(h)} hours worked. What is the TRIR (per 200,000 hours)?`,i*2e5/h,[i*1e6/h,i*1e5/h,i/h],"d2"]},
+i14(){const t=rnd(40,200,10),r=rnd(10,t-10,5);return[`A project generated ${t} tonnes of waste and diverted ${r} tonnes to recycling. What is the diversion rate?`,r/t*100,[100-r/t*100,r,(t-r)/t*100+5],"pct"]},
+i45(){const l=rnd(1,6),m=rnd(5,40)*1e5;return[`${l} lost-time injuries occurred in ${n(m)} man-hours. What is the LTIFR (per million man-hours)?`,l*1e6/m,[l*2e5/m,l*1e5/m,l/m],"d2"]},
+bocw(){const c=rnd(2,60);return[`A building project costs ₹${c} crore. What is the BOCW cess at 1% of the cost of construction?`,c*1e5,[c*2e5,c*1e4,c*1e6],"inr"]},
+osh(){const w=rnd(500,1000,50),h=rnd(2,4);return[`A worker earns ₹${w} for an 8-hour day and works ${h} hours overtime at twice the ordinary rate. What is the overtime pay?`,w/8*h*2,[w/8*h,w*h*2,w/8*h*1.5],"inr"]},
+clra(){const k=rnd(5,25),w=rnd(500,900,50),d=rnd(2,10);return[`A contractor defaults on wages for ${k} workers at ₹${w} a day for ${d} days. How much must the principal employer pay?`,k*w*d,[k*w,w*d,k*w*d*2],"inr"]},
+ismw(){const m=rnd(8000,20000,500);return[`An inter-state migrant workman’s monthly wage is ₹${n(m)}. What is the displacement allowance (50% or ₹75, whichever is higher)?`,m*.5,[75,m*.25,m],"inr"]},
+epf(){const b=rnd(8000,15000,500);return[`Basic plus DA is ₹${n(b)} a month (below the ceiling). What is the employee’s EPF contribution at 12%?`,b*.12,[b*.0833,b*.0367,b*.24],"inr"]},
+esic(){const g=rnd(12000,21000,500);return[`Gross wages are ₹${n(g)} a month. What is the total ESIC contribution (employee 0.75% plus employer 3.25%)?`,g*.04,[g*.0075,g*.0325,g*.0475],"inr"]},
+pt(){const x=rnd(100,200,25);return[`A state charges ₹${x} professional tax for 11 months. With the ₹2,500 annual cap, what is the most that can be charged in the 12th month?`,2500-11*x,[x,2500,2500-12*x],"inr"]},
+car(){const l=rnd(5,40)*1e5,d=rnd(1,5)*1e5;return[`A CAR claim has a loss of ₹${n(l)} and a deductible of ₹${n(d)}. What does the insurer pay (within the sum insured)?`,l-d,[l,d,l+d],"inr"]},
+esg(){const k=rnd(10,90,10)*1e3;return[`A site used ${n(k)} kWh of grid electricity. At 0.8 kg CO₂e per kWh, what are its Scope 2 emissions in tonnes CO₂e?`,k*.8/1e3,[k*.8,k/.8/1e3,k*.08/1e3],"t"]}
+};
+const F={inr:v=>"₹"+Math.round(v).toLocaleString("en-IN"),pct:v=>v.toFixed(1)+"%",d2:v=>v.toFixed(2),t:v=>v.toFixed(1)+" t"};
+
+// ---------- Helpers ----------
+const $=s=>document.querySelector(s),app=$("#app");
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const sh=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
+const ST=JSON.parse(localStorage.getItem("sq")||'{"name":"","done":{},"xp":0}');
+const save=()=>localStorage.setItem("sq",JSON.stringify(ST));
+const fnv=s=>{let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return(h>>>0).toString(16).padStart(8,"0")};
+const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const dec=s=>JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,"+").replace(/_/g,"/")))));
+const sig=p=>fnv([p.i,p.n,p.t,p.l,p.s,p.d,"SQ1"].join("|"));
+const base=()=>location.origin+location.pathname;
+const vurl=p=>CFG.registry?base()+"#id="+p.i:base()+"#v="+enc({...p,k:sig(p)});
+
+// ---------- Home ----------
+function xp(){$("#xp").innerHTML=`<span>XP: <b>${ST.xp}</b></span><span>Levels passed: <b>${Object.values(ST.done).filter(v=>v>=CFG.pass).length}</b></span>`}
+function home(){
+  xp();
+  app.innerHTML=`<h2>Pick a topic and level</h2><p class="note">Pass mark ${CFG.pass}%. Pass a level to unlock the next. Numerical questions use fresh numbers on every attempt.</p><div class="grid">`+
+  Object.keys(TL).map(t=>`<div class="card"><h3>${TL[t]}</h3><div class="lv">`+[1,2,3].map(l=>{
+    const ok=(ST.done[t+l]||0)>=CFG.pass,open=l==1||(ST.done[t+(l-1)]||0)>=CFG.pass;
+    return `<button class="${ok?"done":""}" ${open?"":"disabled"} onclick="start('${t}',${l})">L${l} ${LV[l]}${ok?" ✓":""}</button>`}).join("")+`</div></div>`).join("")+
+  `</div><div class="card" style="margin-top:22px"><h3>Verify a certificate</h3><div class="row"><input type="text" id="vid" placeholder="Certificate ID"><button onclick="vr('id='+encodeURIComponent($('#vid').value.trim()))">Verify</button></div></div>`;
+}
+
+// ---------- Quiz ----------
+let S;
+function start(t,l){
+  const pool=sh(Q.filter(r=>r[0]==t&&r[1]<=l)).slice(0,[0,2,3,4][l]).map(r=>({q:r[2],o:sh(r.slice(3).map((x,i)=>({t:x,c:i==0})))}));
+  for(let i=0;i<l;i++){const[q,a,w,f]=G[t]();const seen=new Set([F[f](a)]),o=[{t:F[f](a),c:true}];
+    [...w,a*1.5,a*.75,a+10].forEach(v=>{const s=F[f](v);if(o.length<4&&!seen.has(s)){seen.add(s);o.push({t:s,c:false})}});
+    pool.push({q,o:sh(o)})}
+  S={t,l,qs:sh(pool),i:0,s:0,streak:0,best:0,lock:false};show();
+}
+function show(){
+  const q=S.qs[S.i];
+  app.innerHTML=`<div class="stats"><span>${TL[S.t]} · Level ${S.l}</span><span>Question ${S.i+1} of ${S.qs.length}</span><span>Streak: <b>${S.streak}</b></span></div>
+  <div class="bar"><i style="width:${S.i/S.qs.length*100}%"></i></div><div class="card"><h2>${esc(q.q)}</h2>`+
+  q.o.map((o,i)=>`<button class="opt" onclick="pick(${i})">${esc(o.t)}</button>`).join("")+`<div id="fb"></div></div>`;
+  S.lock=false;
+}
+function pick(i){
+  if(S.lock)return;S.lock=true;const q=S.qs[S.i],b=document.querySelectorAll(".opt");
+  b.forEach((x,j)=>{x.disabled=true;if(q.o[j].c)x.classList.add("right")});
+  if(q.o[i].c){S.s++;S.streak++;S.best=Math.max(S.best,S.streak)}else{b[i].classList.add("wrong");S.streak=0}
+  $("#fb").innerHTML=`<p><b>${q.o[i].c?"Correct!":"Not quite — the right answer is highlighted."}</b></p><button onclick="next()">${S.i+1<S.qs.length?"Next question":"See result"}</button>`;
+}
+function next(){S.i++;S.i<S.qs.length?show():finish()}
+
+// ---------- Result and certificate ----------
+function finish(){
+  const pct=Math.round(S.s/S.qs.length*100),pass=pct>=CFG.pass,k=S.t+S.l;
+  if(pass){ST.done[k]=Math.max(ST.done[k]||0,pct)}ST.xp+=S.s*10+(pass?50:0);save();xp();
+  app.innerHTML=`<div class="card"><div class="big">${pct}%</div><p>${S.s} of ${S.qs.length} correct · best streak ${S.best} · +${S.s*10+(pass?50:0)} XP</p>`+
+  (pass?`<h2>Level passed!</h2><p>Enter your name exactly as it should appear on the certificate.</p><div class="row"><input type="text" id="nm" maxlength="40" value="${esc(ST.name)}" placeholder="Full name"><button onclick="issue(${pct})">Generate certificate</button></div>`
+  :`<h2>Not passed yet</h2><p>You need ${CFG.pass}%. Try again — you will get a fresh set of numbers.</p>`)+
+  `<div class="row"><button class="alt" onclick="start('${S.t}',${S.l})">Retry this level</button><button class="alt" onclick="home()">All topics</button></div></div>`;
+}
+async function issue(pct){
+  const name=$("#nm").value.trim();if(name.length<2){alert("Please enter your full name.");return}
+  ST.name=name;save();
+  const d=new Date().toISOString().slice(0,10),r=Math.random().toString(36).slice(2,6).toUpperCase();
+  const i="SQ-"+Date.now().toString(36).toUpperCase()+"-"+r;
+  const p={i,n:name,t:S.t,l:S.l,s:pct,d};let reg="";
+  if(CFG.registry){try{await fetch(CFG.registry,{method:"POST",body:JSON.stringify({id:i,name,topic:TL[S.t],level:S.l,score:pct,date:d})});reg="Registered for lifelong verification."}catch(e){reg="Could not reach the registry. Save your certificate and try again later."}}
+  else reg="Self-check mode: the verification link on the certificate checks the details have not been altered.";
+  const c=draw(p);app.innerHTML=`<h2>Your certificate</h2><div id="cw"></div><div class="row"><button id="dl">Download PNG</button><button class="alt" onclick="print()">Print / Save as PDF (A4)</button><button class="alt" onclick="home()">Back to topics</button></div><p class="note">${reg}</p><p class="note">Verification link: <a href="${vurl(p)}">${esc(i)}</a></p>`;
+  $("#cw").appendChild(c);$("#dl").onclick=()=>{const a=document.createElement("a");a.download=i+".png";a.href=c.toDataURL("image/png");a.click()};
+}
+function draw(p){
+  const c=document.createElement("canvas");c.width=1123;c.height=794;const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,1123,794);
+  g.strokeStyle="#12324a";g.lineWidth=14;g.strokeRect(30,30,1063,734);g.strokeStyle="#e8590c";g.lineWidth=3;g.strokeRect(52,52,1019,690);g.textAlign="center";
+  const tx=(s,y,f,col)=>{g.font=f;g.fillStyle=col||"#14202b";g.fillText(s,561,y)};
+  tx(CFG.org.toUpperCase(),120,"700 22px Arial","#12324a");tx("Certificate of Achievement",200,"700 54px Georgia","#12324a");
+  tx("This is to certify that",262,"20px Arial","#51626e");tx(p.n,352,"italic 700 52px Georgia","#e8590c");
+  tx("has successfully passed the quiz",412,"20px Arial","#51626e");tx(TL[p.t]+" — Level "+p.l+" ("+LV[p.l]+")",474,"700 32px Arial");
+  tx("Score: "+p.s+"%     Date: "+p.d,534,"22px Arial");tx("Certificate ID: "+p.i,620,"700 22px Consolas,monospace","#12324a");
+  const u="Verify: "+vurl(p);for(let k=0;k<u.length;k+=125)tx(u.slice(k,k+125),660+k/125*16,"11px Arial","#51626e");
+  return c;
+}
+
+// ---------- Verification ----------
+async function vr(q){
+  app.innerHTML=`<div class="card"><h2>Verifying…</h2></div>`;let ok=false,rec=null,msg="";
+  try{
+    if(q.startsWith("v=")){const p=dec(q.slice(2));ok=p.k===sig(p);rec={id:p.i,name:p.n,topic:TL[p.t]||p.t,level:p.l,score:p.s,date:p.d};msg=ok?"Details match the checksum on the certificate link. This is a self-check; it cannot prove the certificate was issued by this academy.":"The details do not match the checksum. This certificate may have been altered."}
+    else if(CFG.registry){const id=decodeURIComponent(q.slice(3));const r=await(await fetch(CFG.registry+"?id="+encodeURIComponent(id))).json();ok=!!r.found;rec=r.found?{id,...r}:null;msg=ok?"This certificate is on the academy’s registry.":"No certificate with this ID is on the registry."}
+    else msg="Registry is not configured, so ID-only lookup is unavailable. Open the verification link printed on the certificate."
+  }catch(e){msg="Verification could not be completed. Check the link and your connection."}
+  app.innerHTML=`<div class="card"><h2 style="color:${ok?"var(--ok)":"var(--bad)"}">${ok?"Certificate verified":"Not verified"}</h2>`+
+  (rec?`<p><b>${esc(rec.name)}</b><br>${esc(rec.topic)} — Level ${esc(rec.level)}<br>Score ${esc(rec.score)}% · ${esc(rec.date)}<br>ID: ${esc(rec.id)}</p>`:"")+`<p class="note">${msg}</p><button class="alt" onclick="location.hash='';home()">Back to home</button></div>`;
+}
+
+// ---------- Start ----------
+const h=location.hash;
+if(h.startsWith("#v=")||h.startsWith("#id=")){xp();vr(h.slice(1))}else home();
+</script>
+</body>
+</html>
